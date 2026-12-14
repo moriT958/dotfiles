@@ -2,5 +2,5 @@
   "completion.autoRequire": false,
   "runtime.version": "LuaJIT",
   "workspace.checkThirdParty": false,
-  "diagnostics.globals": ["vim"]
+  "diagnostics.globals": ["vim", "rex"]
 }
