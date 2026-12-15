@@ -1,10 +1,6 @@
 README.md
 Taskfile.yml
 
-{{- if eq .chezmoi.os "darwin" }}
-.config/systemd
-{{- end }}
-
 {{- if eq .chezmoi.os "linux" }}
 .zprofile
 .config/ghostty
