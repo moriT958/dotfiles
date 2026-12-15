@@ -6,6 +6,8 @@ apt:
   - docker-compose-v2
   - git
   - unzip
+  - zsh
+  - zsh-autosuggestions
   - zstd
   - fd-find
   - fzf

@@ -51,6 +51,11 @@ curl -fLO "https://github.com/x-motemen/ghq/releases/latest/download/ghq_linux_{
 unzip -q "ghq_linux_{{ .chezmoi.arch }}.zip"
 sudo install "ghq_linux_{{ .chezmoi.arch }}/ghq" -D -t /usr/local/bin/
 
+# Install Powerlevel10k
+if [ ! -d "$HOME/.local/share/powerlevel10k" ]; then
+  git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$HOME/.local/share/powerlevel10k"
+fi
+
 # Install Rex
 curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh
 {{ end -}}

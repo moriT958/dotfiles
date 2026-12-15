@@ -2,15 +2,11 @@ README.md
 Taskfile.yml
 
 {{- if eq .chezmoi.os "darwin" }}
-.bashrc
 .config/systemd
 {{- end }}
 
 {{- if eq .chezmoi.os "linux" }}
 .zprofile
-.zshenv
-.zshrc
-.p10k.zsh
 .config/ghostty
 .config/zed
 .config/homebrew
