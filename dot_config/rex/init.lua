@@ -4,9 +4,8 @@ local DEFAULT_COMMAND = "claude"
 -- Repos outside ghq to list too.
 local EXTRA_REPOS = { "~/.local/share/chezmoi" }
 
--- Print HOME, the ghq repos, then the extra repos given as arguments.
+-- Print the ghq repos, then the extra repos given as arguments.
 local LIST_REPOS = [[
-echo "$HOME"
 ghq list -p || exit
 for p in "$@"; do
   case "$p" in "~/"*) p="$HOME/${p#??}" ;; esac
@@ -31,16 +30,7 @@ local function list_repos(ctx)
   for line in r.output:gmatch("[^\r\n]+") do
     lines[#lines + 1] = line
   end
-  local home = table.remove(lines, 1) or ""
-  return lines, home
-end
-
--- /home/user/ghq/... => ~/ghq/...
-local function short(path, home)
-  if home == "" then
-    return path
-  end
-  return (path:gsub("^" .. home:gsub("%p", "%%%0"), "~"))
+  return lines
 end
 
 -- Go to a session on a remote host.
@@ -96,10 +86,7 @@ local function find_repo(repos, query)
   query = query:gsub("/+$", "")
   local found = {}
   for _, path in ipairs(repos) do
-    if path == query then
-      return path
-    end
-    if query ~= "" and path:sub(-#query - 1) == "/" .. query then
+    if ("/" .. path):sub(-#query - 1) == "/" .. query then
       found[#found + 1] = path
     end
   end
@@ -112,6 +99,28 @@ local function find_repo(repos, query)
   return found[1]
 end
 
+local function pick_repo(repos)
+  local items = {}
+  for _, path in ipairs(repos) do
+    items[#items + 1] = {
+      id = path,
+      -- ~/ghq/github.com/owner/repo => owner/repo
+      title = path:match("([^/]+/[^/]+)$") or path,
+      -- /home/user/ghq/... => ~/ghq/...
+      subtitle = (path:gsub("^/Users/[^/]+", "~"):gsub("^/home/[^/]+", "~")),
+      icon = "branch",
+    }
+  end
+  if #items == 0 then
+    error("repo not found", 0)
+  end
+  return rex.ui.pick({
+    title = "repository",
+    placeholder = "Filter by repo name",
+    items = items,
+  })
+end
+
 -- From the CLI: rex do ghq_new_session repo=owner/repo [name=NAME] [command=COMMAND] --json
 -- With repo set it asks nothing, and name defaults to the repo name.
 -- command overrides DEFAULT_COMMAND; an empty command= only opens a shell.
@@ -121,31 +130,8 @@ rex.action({
   keywords = "ghq session new repository claude",
   args = { repo = "string?", name = "string?", command = "string?" },
   run = function(ctx, args)
-    local repos, home = list_repos(ctx)
-    local items = {}
-    for _, path in ipairs(repos) do
-      -- transeform: ~/ghq/github.com/owner/repo => owner/repo
-      items[#items + 1] = {
-        id = path,
-        title = path:match("([^/]+/[^/]+)$") or path,
-        subtitle = short(path, home),
-        icon = "branch",
-      }
-    end
-    if #items == 0 then
-      error("repo not found", 0)
-    end
-
-    local dir
-    if args.repo then
-      dir = find_repo(repos, args.repo)
-    else
-      dir = rex.ui.pick({
-        title = "repository",
-        placeholder = "Filter by repo name",
-        items = items,
-      })
-    end
+    local repos = list_repos(ctx)
+    local dir = args.repo and find_repo(repos, args.repo) or pick_repo(repos)
     if not dir then
       return
     end
